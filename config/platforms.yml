@@ -1,0 +1,69 @@
+# The billing platforms shown in the Slack form.
+#
+# Each platform needs these environment variables, e.g. for lk: LK_URL, LK_EMAIL and LK_PASSWORD, and for
+# tamaituk_jam: TAMAITUK_JAM_URL, and so on. The email and password are of an admin user on that platform, see the
+# README.
+#
+# A platform with "services" shows those in the form. Apps with the same short code are one choice, and each app
+# gets its own reply. A platform without "services" shows the apps it lists itself.
+#
+# "blacklists" only adds a warning to the form. The blacklisting itself is done by the platform.
+shared:
+  lk:
+    name: Jam LK
+    network_name: Mobitel
+    phone_format: '\A(\+?94|0)?7\d{8}\z'
+    phone_example: "0712345678"
+
+  tamaituk_jam:
+    name: Tamaituk Jam
+    network_name: Safaricom
+    blacklists: true
+    phone_format: '\A\d{9,20}\z'
+    phone_example: "353249262292"
+    services:
+      - { short_code: "25951", app: jam_games, name: Jam Games }
+      - { short_code: "25947", app: jam_education, name: Edification }
+      - { short_code: "22973", app: jam_audiobooks, name: Audiobooks }
+      - { short_code: "22974", app: jam_ebooks, name: eBooks } 
+      - { short_code: "test", app: content, name: content }
+
+  tamaituk_citron:
+    name: Tamaituk Citron
+    network_name: Safaricom
+    blacklists: true
+    phone_format: '\A\d{9,20}\z'
+    phone_example: "353249262292"
+    services:
+      - { short_code: "22024", app: citron_games, name: Citron Games }
+      - { short_code: "23638", app: citron_tell_tales, name: Tell Tales }
+
+  tamaituk_punch:
+    name: Tamaituk Punch
+    network_name: Safaricom
+    blacklists: true
+    phone_format: '\A\d{9,20}\z'
+    phone_example: "353249262292"
+    services:
+      - { short_code: "22979", app: punch_book_beats, name: Book Beats }
+      - { short_code: "27028", app: punch_chrono_craze, name: Chrono Craze }
+      - { short_code: "27027", app: punch_tiny_tutor, name: Tiny Tutor }
+
+  tamaituk_troika:
+    name: Tamaituk Troika
+    network_name: Safaricom
+    blacklists: true
+    phone_format: '\A\d{9,20}\z'
+    phone_example: "353249262292"
+    services:
+      - { short_code: "27905", app: troika_gameverse, name: Gameverse }
+      - { short_code: "27224", app: troika_bookverse, name: Bookverse }
+      - { short_code: "27224", app: troika_dramaverse, name: Dramaverse }
+
+  # Has Safaricom and Equitel customers, but only Safaricom is asked to unsubscribe
+  lilm_kenya:
+    name: Lil'm Kenya
+    network_name: Safaricom
+    blacklists: true
+    phone_format: '\A\d{9,20}\z'
+    phone_example: "353249262292"
