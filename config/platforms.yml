@@ -26,7 +26,7 @@ shared:
       - { short_code: "25947", app: jam_education, name: Edification }
       - { short_code: "22973", app: jam_audiobooks, name: Audiobooks }
       - { short_code: "22974", app: jam_ebooks, name: eBooks } 
-      - { short_code: "test", app: content, name: content }
+      # - { short_code: "test", app: content, name: content }
 
   tamaituk_citron:
     name: Tamaituk Citron

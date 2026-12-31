@@ -30,13 +30,16 @@ class UnsubscribeJob
 
     case result.status
     when :unsubscribed
-      result.details ? details_text(result.details) : packages_text(result.packages)
+      result.details ? details_text(result.details) : packages_text(result.packages, result.active_elsewhere)
     when :customer_not_found
       message(":warning: *Customer not found*", "Nothing was changed.")
     when :never_subscribed
       message(":information_source: *No subscription found in this app*", "Nothing was changed.")
     when :not_active
       message(":information_source: *No active subscription in this app*", "Nothing was changed.")
+    when :only_active_elsewhere
+      message(":warning: *Still active through mSpace*", *active_elsewhere_lines(result.active_elsewhere),
+              "Nothing was changed.")
     when :still_active
       still_active_text(result.reason)
     end
@@ -62,30 +65,46 @@ class UnsubscribeJob
     TEXT
   end
 
-  def packages_text(packages)
-    message(":white_check_mark: *Unsubscribed*", *packages.flat_map { |package| package_lines(package) })
+  def packages_text(packages, active_elsewhere)
+    message(":white_check_mark: *Unsubscribed*", *packages.flat_map { |package| package_lines(package) },
+            *active_elsewhere_lines(active_elsewhere))
+  end
+
+  def active_elsewhere_lines(names)
+    return [] if names.empty?
+
+    [ ":warning: Still active through mSpace: #{escape(names.join(', '))}. The customer can still be charged. " \
+      "Unsubscribe this in the admin." ]
   end
 
   def package_lines(package)
     network = @platform.network_name
     lines = [ "Package: #{escape(package.name)}" ]
     lines << "#{network}: #{escape(package.network_answer)}" if package.network_answer
+    # The network rejected the request or could not be reached. LK unsubscribes on its side either way.
     if package.network_accepted == false
-      lines << ":warning: #{network} did not accept the request. The customer is unsubscribed on our side only."
+      lines << ":warning: #{network} did not confirm the request. The customer is unsubscribed on our side only."
     end
     lines
   end
 
   def still_active_text(reason)
-    if reason
+    if reason && !@platform.blacklists?
+      message(":x: *Not unsubscribed yet*", "#{@platform.network_name}: #{escape(reason)}",
+              "The customer is still active. #{retry_text}")
+    elsif reason
       message(":x: *Not done*", "#{@platform.network_name}: #{escape(reason)}",
               "The customer is still active in this app, so the blacklist step was skipped. " \
               "Request it again in a minute. If the answer stays the same, check this customer in the admin.")
     else
       message(":x: *Not unsubscribed yet*", "#{@platform.network_name} is not responding, so the customer is still active.",
-              "#{@platform.name} tries again in the next few seconds. Check this customer in the admin, and " \
-              "request it again if still active.")
+              retry_text)
     end
+  end
+
+  def retry_text
+    "#{@platform.name} tries again in the next few seconds. Check this customer in the admin, and " \
+      "request it again if still active."
   end
 
   def message(title, *details)
