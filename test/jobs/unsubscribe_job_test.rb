@@ -53,7 +53,7 @@ class UnsubscribeJobTest < ActiveSupport::TestCase
 
     assert_requested(request.with(body: { msisdn: "0710000002", app: "content", requested_by: "slack:U1" }), times: 1)
     assert_reply("*Unsubscribed* · Jam LK", "Phone: 0710000002", "App: Content", "Package: Content Monthly Mobitel",
-                 "Mobitel: Successfully updated (1111)", "<@U1>", without: "did not accept")
+                 "Mobitel: Successfully updated (1111)", "<@U1>", without: "did not confirm")
   end
 
   test "warns when Mobitel rejected the request" do
@@ -63,7 +63,19 @@ class UnsubscribeJobTest < ActiveSupport::TestCase
 
     run_job
 
-    assert_reply("*Unsubscribed*", "Mobitel: Incorrect parameter (0033)", "Mobitel did not accept the request")
+    assert_reply("*Unsubscribed*", "Mobitel: Incorrect parameter (0033)", "Mobitel did not confirm the request",
+                 "on our side only")
+  end
+
+  test "warns when Mobitel could not be reached and the customer is only unsubscribed on our side" do
+    stub_unsubscribe(
+      code: 1000, packages: [ package(network_accepted: false, network_answer: "No valid answer") ], active_elsewhere: []
+    )
+
+    run_job
+
+    assert_reply("*Unsubscribed*", "Mobitel: No valid answer", "Mobitel did not confirm the request", "on our side only",
+                 without: "mSpace")
   end
 
   test "leaves Mobitel's answer out when it is not known" do
@@ -98,12 +110,52 @@ class UnsubscribeJobTest < ActiveSupport::TestCase
     assert_reply("*Not unsubscribed yet*", "Mobitel is not responding", without: "Nothing was changed")
   end
 
+  test "Mobitel had a system error: shows its answer, without the blacklist step LK does not have" do
+    stub_unsubscribe(status: 400, code: 1016, reason: "System error (0000)")
+
+    run_job
+
+    assert_reply("*Not unsubscribed yet*", "Mobitel: System error (0000)", "Jam LK tries again in the next few seconds",
+                 without: [ "blacklist", "Nothing was changed" ])
+  end
+
+  test "shows the result of each package when one of several is still active" do
+    stub_unsubscribe(status: 400, code: 1016,
+                     reason: "Content Daily Mobitel: unsubscribed, Content Weekly Mobitel: System error (0000)")
+
+    run_job
+
+    assert_reply("*Not unsubscribed yet*", "Content Daily Mobitel: unsubscribed",
+                 "Content Weekly Mobitel: System error (0000)", "still active")
+  end
+
+  test "only active through mSpace" do
+    stub_unsubscribe(status: 400, code: 1007, active_elsewhere: [ "Content Daily mSpace" ])
+
+    run_job
+
+    assert_reply("*Still active through mSpace*", "Content Daily mSpace", "can still be charged", "Nothing was changed",
+                 without: "No active subscription")
+  end
+
+  test "unsubscribed, but also active through mSpace" do
+    stub_unsubscribe(
+      code: 1000, packages: [ package(network_accepted: true, network_answer: "Successfully updated (1111)") ],
+      active_elsewhere: [ "Content Daily mSpace" ]
+    )
+
+    run_job
+
+    assert_reply("*Unsubscribed*", "Still active through mSpace: Content Daily mSpace", without: "Nothing was changed")
+  end
+
   test "failures before anything could change" do
     {
       ->(stub) { stub.to_return(status: 401, body: { code: 9000 }.to_json) } => "did not accept the bot's login",
       ->(stub) { stub.to_return(status: 403, body: { code: 2003 }.to_json) } => "is not allowed",
       ->(stub) { stub.to_return(status: 404, body: "") } => "does not have the support endpoints",
       ->(stub) { stub.to_return(status: 400, body: { code: 1015 }.to_json) } => "does not know this app",
+      ->(stub) { stub.to_return(status: 400, body: { code: 1014 }.to_json) } => "is not set up on Jam LK",
       ->(stub) { stub.to_raise(Errno::ECONNREFUSED) } => "could not be reached"
     }.each do |failure, text|
       WebMock.reset_executed_requests!

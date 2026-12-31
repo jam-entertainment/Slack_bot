@@ -7,7 +7,7 @@ It has no database and no billing logic. It calls each platform's support endpoi
 
 | Platform | What the bot does | Reply |
 |---|---|---|
-| **Jam LK** (Mobitel) | Unsubscribes | Packages and Mobitel's answer |
+| **Jam LK** (Mobitel) | Unsubscribes. Not mSpace, which has to be done in the admin | Packages and Mobitel's answer, and a warning if the customer is still active through mSpace |
 | **Tamaituk Jam, Citron, Punch, Troika** (Safaricom) | Unsubscribes if still active, then blacklists from every app | Dates, total billed and blacklist, one reply per app |
 | **Lil'm Kenya** (Safaricom, Equitel) | Unsubscribes if still active or new, then blacklists from every app | The same, with the app's name instead of a short code |
 
